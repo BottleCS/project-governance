@@ -1,0 +1,19 @@
+﻿schema_version: "1"
+project_id: project-governance
+display_name: Project Governance
+visibility: public
+repository: ""
+language: python
+package_manager: pip
+test_command: python -m unittest discover -s tests -p 'test_*.py' -v
+build_command: ""
+required_checks:
+  - governance-tests
+  - smoke
+  - secret-scan
+backup:
+  enabled: true
+  provider: restic
+  restore_drill: quarterly
+sensitivity: internal
+governance_version: "1.0.0"

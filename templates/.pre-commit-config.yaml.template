@@ -1,0 +1,13 @@
+﻿repos:
+  - repo: local
+    hooks:
+      - id: governance-conflicts
+        name: Check governance conflicts
+        entry: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-rule-conflicts.ps1
+        language: system
+        pass_filenames: false
+      - id: governance-source-safety
+        name: Check source safety
+        entry: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-source-safety.ps1
+        language: system
+        pass_filenames: false
