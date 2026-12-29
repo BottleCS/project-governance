@@ -1,0 +1,11 @@
+{
+  ".agents/workflows/new-project.md": "5c9047eba51410b27576c3f75dfef1621480ee7ee80e311672be3c1424881b66",
+  ".agents/rules/ai-collaboration.md": "9fb65d11c2c916bdd77c7836b0e4511679d1d5e305544327535f6e8579100cf2",
+  ".agents/rules/verification.md": "db4af45a3c0d18508751cc28462e598f4086c0518834d77593fdae3f69fbb5d2",
+  ".agents/rules/orca.md": "2ade8340d5a2fe48cfb7beb5499048557829f7c1459c538659ca242dea8ec028",
+  ".agents/rules/backup-recovery.md": "04c3350787d3a82bdc58def4fedc2c5fd35474b8d5c4801a256e9e2d2a562496",
+  ".agents/rules/README.md": "b08537e132afaa4fb4e6e3ec99e55f85887e8c321a7e80b09f31a05eaaea90f0",
+  ".agents/rules/security.md": "8ed817a6ac43902c0269887350720b93bb62551eb47ac99d3c82039000ef2816",
+  ".agents/rules/source-control.md": "e9f6ae868b5276b0222b1af3f71fbd0e5b387e0e3b1da807242487b11979257f",
+  ".agents/workflows/github-setup.md": "35b043f6eb1e8fe814602eccea9194e40a713c0563b6545eebc4f3045eb6b8f5"
+}

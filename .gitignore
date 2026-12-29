@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+.hypothesis/
+.venv/
+.env
+.env.*
+*.key
+*.pfx
+*.pem
+*.p12
+*.log
+node_modules/
