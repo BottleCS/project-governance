@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 from datetime import datetime
+import yaml
 
 KIT = Path(__file__).resolve().parent.parent
 VAULT = Path.home() / ".codex" / "governance-backups"
@@ -226,12 +227,12 @@ def project_manifest(root):
     path = root / MANIFEST
     if not path.is_file():
         return {"present": False, "path": MANIFEST, "risks": ["missing-project-manifest"]}
-    text = path.read_text(encoding="utf-8-sig")
-    data = {}
-    for line in text.splitlines():
-        if ":" in line and not line.lstrip().startswith("#"):
-            key, value = line.split(":", 1)
-            data[key.strip()] = value.strip().strip('"\'')
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8-sig")) or {}
+    except yaml.YAMLError as exc:
+        return {"present": True, "path": MANIFEST, "data": {}, "risks": ["manifest-invalid-yaml"], "errors": [str(exc)]}
+    if not isinstance(data, dict):
+        return {"present": True, "path": MANIFEST, "data": {}, "risks": ["manifest-not-object"], "errors": ["manifest must be a mapping"]}
     required = ["schema_version", "project_id", "display_name", "visibility", "governance_version"]
     missing = [key for key in required if not data.get(key)]
     return {"present": True, "path": MANIFEST, "data": data, "risks": ["manifest-missing-fields"] if missing else [], "missing": missing}
@@ -381,18 +382,12 @@ def secrets_index(root):
     path = root / SECRETS_INDEX
     if not path.is_file():
         return {"present": False, "path": SECRETS_INDEX, "entries": []}
-    entries = []
-    current = None
-    for raw in path.read_text(encoding="utf-8-sig").splitlines():
-        line = raw.strip()
-        if line.startswith("- name:"):
-            current = {"name": line.split(":", 1)[1].strip().strip('"\'')}
-            entries.append(current)
-        elif current is not None and ":" in line:
-            key, value = line.split(":", 1)
-            key, value = key.strip(), value.strip().strip('"\'')
-            if key in {"source", "description", "status", "last_rotated"}:
-                current[key] = value
+    try:
+        entries = yaml.safe_load(path.read_text(encoding="utf-8-sig")) or []
+    except yaml.YAMLError as exc:
+        return {"present": True, "path": SECRETS_INDEX, "entries": [], "errors": [str(exc)]}
+    if not isinstance(entries, list):
+        return {"present": True, "path": SECRETS_INDEX, "entries": [], "errors": ["secret index must be a list"]}
     return {"present": True, "path": SECRETS_INDEX, "entries": entries}
 
 

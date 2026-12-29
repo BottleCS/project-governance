@@ -45,6 +45,23 @@ class GovernanceTests(TestCase):
         self.assertFalse((self.root / gov.ENTRY).exists())
         self.assertEqual((self.root / "preferences.md").read_bytes(), b"private")
 
+    def test_validate_manifest_uses_nested_yaml(self):
+        manifest = self.root / gov.MANIFEST
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('''schema_version: "1"\nproject_id: demo\ndisplay_name: Demo\nvisibility: private\ngovernance_version: "4.0.0"\nbackup:\n  enabled: true\n  provider: restic\nrequired_checks:\n  - unit\n''', encoding="utf-8")
+        result = gov.validate_manifest(self.root)
+        self.assertTrue(result["valid"])
+        self.assertEqual(result["data"]["backup"]["provider"], "restic")
+        self.assertEqual(result["data"]["required_checks"], ["unit"])
+
+    def test_secrets_index_returns_metadata_only(self):
+        index = self.root / gov.SECRETS_INDEX
+        index.parent.mkdir(parents=True)
+        index.write_text('''- name: API_TOKEN\n  source: Windows Credential Manager\n  description: service token\n  status: managed\n''', encoding="utf-8")
+        result = gov.secrets_index(self.root)
+        self.assertEqual(result["entries"][0]["name"], "API_TOKEN")
+        self.assertNotIn("value", result["entries"][0])
+
     def test_keep_project_entry(self):
         entry = self.root / gov.ENTRY
         entry.write_bytes(b"my project")
