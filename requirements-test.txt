@@ -8,4 +8,4 @@ pluggy==1.7.0
 Pygments==2.21.1
 pytest==9.2.0
 sortedcontainers==2.4.0
-PyYAML==6.0.2
+PyYAML==6.0.5
