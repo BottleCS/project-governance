@@ -2,12 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Project Governance Manifest",
   "type": "object",
-  "required": ["schema_version", "project_id", "display_name", "owner", "visibility", "governance_version"],
+  "required": ["schema_version", "project_id", "display_name", "visibility", "governance_version"],
   "properties": {
     "schema_version": {"type": "string"},
     "project_id": {"type": "string", "pattern": "^[a-zA-Z0-9._-]+$"},
     "display_name": {"type": "string", "minLength": 1},
-    "owner": {"type": "string", "minLength": 1},
     "visibility": {"enum": ["private", "internal", "public"]},
     "repository": {"type": "string"},
     "language": {"type": "string"},
@@ -21,3 +20,4 @@
   },
   "additionalProperties": true
 }
+

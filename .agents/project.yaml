@@ -1,7 +1,6 @@
 ﻿schema_version: "1"
 project_id: project-governance
 display_name: Project Governance
-owner: lbd
 visibility: private
 repository: ""
 language: python
@@ -17,4 +16,4 @@ backup:
   provider: restic
   restore_drill: quarterly
 sensitivity: internal
-governance_version: "3.0.0"
+governance_version: "4.0.0"

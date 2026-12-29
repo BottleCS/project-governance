@@ -25,6 +25,7 @@ FILES.update({f".agents/templates/{name}.md": f"templates/{name}.md"
 LEGACY = json.loads((KIT / "scripts" / "v1.1-hashes.json").read_text(encoding="utf-8"))
 ALLOWED = set(FILES) | {ENTRY, STATE}
 MANIFEST = ".agents/project.yaml"
+SECRETS_INDEX = ".agents/secrets.index.yaml"
 
 
 def require(ok, msg):
@@ -231,7 +232,7 @@ def project_manifest(root):
         if ":" in line and not line.lstrip().startswith("#"):
             key, value = line.split(":", 1)
             data[key.strip()] = value.strip().strip('"\'')
-    required = ["schema_version", "project_id", "display_name", "owner", "visibility", "governance_version"]
+    required = ["schema_version", "project_id", "display_name", "visibility", "governance_version"]
     missing = [key for key in required if not data.get(key)]
     return {"present": True, "path": MANIFEST, "data": data, "risks": ["manifest-missing-fields"] if missing else [], "missing": missing}
 
@@ -319,6 +320,9 @@ def mirror_check(source, backup):
 
 
 def inspect(root, args):
+    if args.mode == "secrets":
+        result = secrets_index(root)
+        return result, 0
     if args.mode == "validate":
         result = validate_manifest(root)
         return result, 0 if result.get("valid") else 2
@@ -326,7 +330,7 @@ def inspect(root, args):
         manifest = project_manifest(root)
         data = manifest.get("data", {})
         return {"project": str(root), "project_id": data.get("project_id"), "display_name": data.get("display_name"),
-                "owner": data.get("owner"), "visibility": data.get("visibility"), "governance_version": data.get("governance_version"),
+                "visibility": data.get("visibility"), "governance_version": data.get("governance_version"),
                 "manifest": manifest}, 2 if manifest.get("risks") else 0
     if args.mode == "verify":
         if args.source:
@@ -373,11 +377,29 @@ def inspect(root, args):
     info["risks"] = risks
     return info, 2 if risks else 0
 
+def secrets_index(root):
+    path = root / SECRETS_INDEX
+    if not path.is_file():
+        return {"present": False, "path": SECRETS_INDEX, "entries": []}
+    entries = []
+    current = None
+    for raw in path.read_text(encoding="utf-8-sig").splitlines():
+        line = raw.strip()
+        if line.startswith("- name:"):
+            current = {"name": line.split(":", 1)[1].strip().strip('"\'')}
+            entries.append(current)
+        elif current is not None and ":" in line:
+            key, value = line.split(":", 1)
+            key, value = key.strip(), value.strip().strip('"\'')
+            if key in {"source", "description", "status", "last_rotated"}:
+                current[key] = value
+    return {"present": True, "path": SECRETS_INDEX, "entries": entries}
+
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", type=str.lower, choices=[
-        "init", "check", "update", "rollback", "source", "health", "conflicts", "verify", "portfolio", "validate"])
+        "init", "check", "update", "rollback", "source", "health", "conflicts", "verify", "portfolio", "validate", "secrets"])
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--modules-only", action="store_true")
     parser.add_argument("--json", action="store_true")
@@ -388,7 +410,7 @@ def main():
     require(not args.source or args.mode == "verify", "Source is only used by Verify")
     require(not args.force or args.mode == "update", "Force requires Update")
     require(bool(args.backup) == (args.mode == "rollback"), "Backup is required only for Rollback")
-    require(len(args.paths) == 1 or args.mode in ("health", "source", "conflicts", "check", "verify", "portfolio", "validate"),
+    require(len(args.paths) == 1 or args.mode in ("health", "source", "conflicts", "check", "verify", "portfolio", "validate", "secrets"),
             "Batch writes are disabled")
     reports, rc = [], 0
     for path in args.paths:
