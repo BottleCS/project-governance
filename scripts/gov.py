@@ -35,7 +35,7 @@ def main():
     paths = args.paths
     if args.recursive and args.action == "portfolio":
         root = Path(paths[0]).resolve()
-        paths = sorted({str(p.parent) for p in root.rglob(".agents/project.yaml")})
+        paths = sorted({str(p.parent.parent) for p in root.rglob(".agents/project.yaml")})
         if not paths:
             paths = [str(root)]
     cmd = [sys.executable, str(CLI), args.action]
