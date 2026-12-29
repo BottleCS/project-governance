@@ -1,7 +1,6 @@
 ﻿schema_version: "1"
 project_id: replace-me
 display_name: replace-me
-owner: replace-me
 visibility: private
 repository: ""
 language: ""
@@ -17,4 +16,4 @@ backup:
   provider: restic
   restore_drill: quarterly
 sensitivity: internal
-governance_version: "2.1.0"
+governance_version: "4.0.0"
