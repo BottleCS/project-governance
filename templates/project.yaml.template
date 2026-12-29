@@ -1,0 +1,20 @@
+﻿schema_version: "1"
+project_id: replace-me
+display_name: replace-me
+owner: replace-me
+visibility: private
+repository: ""
+language: ""
+package_manager: ""
+test_command: ""
+build_command: ""
+required_checks:
+  - static
+  - unit
+  - integration
+backup:
+  enabled: true
+  provider: restic
+  restore_drill: quarterly
+sensitivity: internal
+governance_version: "2.1.0"
