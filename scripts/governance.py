@@ -1,4 +1,4 @@
-"""Project governance 2.x. No network, dependency installation or Git writes."""
+"""Project governance 3.x. No dependency installation or Git writes."""
 import argparse
 import hashlib
 import json
@@ -235,6 +235,21 @@ def project_manifest(root):
     missing = [key for key in required if not data.get(key)]
     return {"present": True, "path": MANIFEST, "data": data, "risks": ["manifest-missing-fields"] if missing else [], "missing": missing}
 
+def validate_manifest(root):
+    result = project_manifest(root)
+    if not result.get("present"):
+        return result
+    data = result["data"]
+    allowed_visibility = {"private", "internal", "public"}
+    errors = list(result.get("missing", []))
+    if data.get("visibility") and data["visibility"] not in allowed_visibility:
+        errors.append("visibility-invalid")
+    if data.get("project_id") and not re.match(r"^[A-Za-z0-9._-]+$", data["project_id"]):
+        errors.append("project-id-invalid")
+    if data.get("governance_version") and not re.match(r"^\d+\.\d+\.\d+$", data["governance_version"]):
+        errors.append("governance-version-invalid")
+    return {"present": True, "valid": not errors, "errors": errors, "data": data, "path": MANIFEST}
+
 
 def source_check(root):
     git_root = git(root, "rev-parse", "--show-toplevel")
@@ -304,6 +319,9 @@ def mirror_check(source, backup):
 
 
 def inspect(root, args):
+    if args.mode == "validate":
+        result = validate_manifest(root)
+        return result, 0 if result.get("valid") else 2
     if args.mode == "portfolio":
         manifest = project_manifest(root)
         data = manifest.get("data", {})
@@ -359,7 +377,7 @@ def inspect(root, args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", type=str.lower, choices=[
-        "init", "check", "update", "rollback", "source", "health", "conflicts", "verify", "portfolio"])
+        "init", "check", "update", "rollback", "source", "health", "conflicts", "verify", "portfolio", "validate"])
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--modules-only", action="store_true")
     parser.add_argument("--json", action="store_true")
@@ -370,7 +388,7 @@ def main():
     require(not args.source or args.mode == "verify", "Source is only used by Verify")
     require(not args.force or args.mode == "update", "Force requires Update")
     require(bool(args.backup) == (args.mode == "rollback"), "Backup is required only for Rollback")
-    require(len(args.paths) == 1 or args.mode in ("health", "source", "conflicts", "check", "verify", "portfolio"),
+    require(len(args.paths) == 1 or args.mode in ("health", "source", "conflicts", "check", "verify", "portfolio", "validate"),
             "Batch writes are disabled")
     reports, rc = [], 0
     for path in args.paths:
