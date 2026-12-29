@@ -4,9 +4,9 @@ param(
     [switch]$Json
 )
 $ErrorActionPreference = 'Stop'
-$cliArgs = @('source')
+$cliArgs = @('inspect', 'source')
 if ($Json) { $cliArgs += '--json' }
 $cliArgs += '--'
 foreach ($target in $Path) { $cliArgs += (Resolve-Path -LiteralPath $target).ProviderPath }
-& python.exe -I -B (Join-Path $PSScriptRoot 'governance.py') @cliArgs
+& python.exe -I -B (Join-Path $PSScriptRoot 'gov.py') @cliArgs
 exit $LASTEXITCODE

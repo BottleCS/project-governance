@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest import TestCase, main, mock
 import shutil
 
-spec = importlib.util.spec_from_file_location("gov", Path(__file__).resolve().parents[1] / "scripts/governance.py")
+spec = importlib.util.spec_from_file_location("gov", Path(__file__).resolve().parents[1] / "scripts/governance_core.py")
 gov = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gov)
 ORIGINAL = gov.KIT

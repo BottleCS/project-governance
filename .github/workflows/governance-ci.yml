@@ -18,7 +18,7 @@ jobs:
       - name: Run governance tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Smoke test CLI
-        run: python scripts/governance.py validate . --json
+        run: python scripts/gov.py config validate . --json
       - name: Scan secrets with gitleaks
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:

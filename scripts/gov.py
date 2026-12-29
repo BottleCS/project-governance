@@ -1,5 +1,5 @@
-﻿"""Unified command facade for project-governance 4.x.
-The legacy governance.py interface remains supported for compatibility.
+"""Unified command facade for project-governance 4.x.
+The legacy PowerShell wrappers remain supported for compatibility.
 """
 import argparse
 import json
@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CLI = ROOT / "governance.py"
+CORE = ROOT / "governance_core.py"
 GROUPS = {
     "project": {"init", "check", "update", "rollback"},
     "config": {"validate"},
@@ -32,7 +32,7 @@ def main():
     args, extra = parser.parse_known_args()
     if args.group == "test":
         cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"]
-        return subprocess.call(cmd, cwd=CLI.parent.parent)
+        return subprocess.call(cmd, cwd=ROOT.parent)
     if args.group == "backup" and args.action in {"create", "list", "restore", "drill"}:
         cmd = [sys.executable, str(ROOT / "backup.py"), args.action, *args.paths]
         for key in ("repository", "source", "snapshot", "target"):
@@ -40,7 +40,7 @@ def main():
             if value:
                 cmd.extend([f"--{key}", value])
         cmd.extend(extra)
-        return subprocess.call(cmd, cwd=CLI.parent.parent)
+        return subprocess.call(cmd, cwd=ROOT.parent)
     if args.action not in GROUPS[args.group]:
         parser.error(f"action must be one of: {', '.join(sorted(GROUPS[args.group]))}")
     if not args.paths:
@@ -51,7 +51,7 @@ def main():
         paths = sorted({str(p.parent.parent) for p in root.rglob(".agents/project.yaml")})
         if not paths:
             paths = [str(root)]
-    cmd = [sys.executable, str(CLI), args.action]
+    cmd = [sys.executable, str(CORE), args.action]
     if args.json:
         cmd.append("--json")
     cmd.extend(extra)
@@ -59,7 +59,7 @@ def main():
     if args.recursive and args.action == "portfolio" and len(paths) > 1:
         reports = []
         with ThreadPoolExecutor(max_workers=min(8, len(paths))) as pool:
-            jobs = {pool.submit(subprocess.run, [*cmd, "--", path], cwd=CLI.parent.parent,
+            jobs = {pool.submit(subprocess.run, [*cmd, "--", path], cwd=ROOT.parent,
                                 capture_output=True, text=True): path for path in paths}
             for job in as_completed(jobs):
                 result = job.result()
@@ -68,7 +68,7 @@ def main():
         print(json.dumps({"projects": reports, "count": len(reports)}, ensure_ascii=False, indent=2))
         return 0 if all(not item.get("manifest", {}).get("risks") for item in reports) else 2
     cmd.extend(paths)
-    return subprocess.call(cmd, cwd=CLI.parent.parent)
+    return subprocess.call(cmd, cwd=ROOT.parent)
 
 if __name__ == "__main__":
     raise SystemExit(main())

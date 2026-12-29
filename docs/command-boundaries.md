@@ -1,4 +1,4 @@
-﻿# 命令边界和统一入口
+# 命令边界和统一入口
 
 ## 统一入口
 
@@ -16,7 +16,7 @@ python scripts/gov.py backup verify <path>
 python scripts/gov.py test
 ```
 
-旧的 `governance.py` 和 PowerShell 入口继续可用，用于兼容已有项目。
+旧的 `gov.py` 和 PowerShell 入口继续可用，用于兼容已有项目。
 
 ## 模块边界
 
