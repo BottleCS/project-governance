@@ -24,6 +24,7 @@ FILES.update({f".agents/templates/{name}.md": f"templates/{name}.md"
               for name in "project-status decisions lessons-learned handover".split()})
 LEGACY = json.loads((KIT / "scripts" / "v1.1-hashes.json").read_text(encoding="utf-8"))
 ALLOWED = set(FILES) | {ENTRY, STATE}
+MANIFEST = ".agents/project.yaml"
 
 
 def require(ok, msg):
@@ -220,6 +221,20 @@ def git(root, *args):
                         str(root), *args], capture_output=True, timeout=30)
     return p.stdout.decode("utf-8", errors="replace").strip("\r\n") if p.returncode == 0 else None
 
+def project_manifest(root):
+    path = root / MANIFEST
+    if not path.is_file():
+        return {"present": False, "path": MANIFEST, "risks": ["missing-project-manifest"]}
+    text = path.read_text(encoding="utf-8-sig")
+    data = {}
+    for line in text.splitlines():
+        if ":" in line and not line.lstrip().startswith("#"):
+            key, value = line.split(":", 1)
+            data[key.strip()] = value.strip().strip('"\'')
+    required = ["schema_version", "project_id", "display_name", "owner", "visibility", "governance_version"]
+    missing = [key for key in required if not data.get(key)]
+    return {"present": True, "path": MANIFEST, "data": data, "risks": ["manifest-missing-fields"] if missing else [], "missing": missing}
+
 
 def source_check(root):
     git_root = git(root, "rev-parse", "--show-toplevel")
@@ -233,6 +248,9 @@ def source_check(root):
         risks.append("no-baseline")
     if not remotes:
         risks.append("no-confirmed-remote")
+    remote_heads = git(root, "ls-remote", "--heads", "origin") if remotes and "origin" in remotes.splitlines() else None
+    if remotes and "origin" in remotes.splitlines() and remote_heads is None:
+        risks.append("remote-unreachable")
     if status is None:
         risks.append("status-unavailable")
     elif status:
@@ -248,6 +266,7 @@ def source_check(root):
     return {"gitRoot": git_root, "branch": git(root, "branch", "--show-current"),
             "head": head, "remotes": (remotes or "").splitlines(),
             "reviewPaths": suspect[:20] if tracked is not None else [],
+            "remoteHeadsChecked": remote_heads is not None,
             "risks": risks, "scope": "Local Git and path hints only. No secret content or remote verification."}
 
 
@@ -285,6 +304,12 @@ def mirror_check(source, backup):
 
 
 def inspect(root, args):
+    if args.mode == "portfolio":
+        manifest = project_manifest(root)
+        data = manifest.get("data", {})
+        return {"project": str(root), "project_id": data.get("project_id"), "display_name": data.get("display_name"),
+                "owner": data.get("owner"), "visibility": data.get("visibility"), "governance_version": data.get("governance_version"),
+                "manifest": manifest}, 2 if manifest.get("risks") else 0
     if args.mode == "verify":
         if args.source:
             return mirror_check(directory(args.source), root)
@@ -317,6 +342,8 @@ def inspect(root, args):
             risks.append("pending-candidates")
         info["ruleScope"] = "Structural and known policy hints only. Review semantics manually."
     if args.mode == "health":
+        info["projectManifest"] = project_manifest(root)
+        risks.extend(info["projectManifest"].get("risks", []))
         info["manifests"] = [p.name for p in root.iterdir() if p.name in
             ("package.json", "pyproject.toml", "Cargo.toml", "go.mod", "pom.xml", "requirements.txt")
             or p.suffix == ".csproj"]
@@ -332,7 +359,7 @@ def inspect(root, args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", type=str.lower, choices=[
-        "init", "check", "update", "rollback", "source", "health", "conflicts", "verify"])
+        "init", "check", "update", "rollback", "source", "health", "conflicts", "verify", "portfolio"])
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--modules-only", action="store_true")
     parser.add_argument("--json", action="store_true")
@@ -343,7 +370,7 @@ def main():
     require(not args.source or args.mode == "verify", "Source is only used by Verify")
     require(not args.force or args.mode == "update", "Force requires Update")
     require(bool(args.backup) == (args.mode == "rollback"), "Backup is required only for Rollback")
-    require(len(args.paths) == 1 or args.mode in ("health", "source", "conflicts", "check", "verify"),
+    require(len(args.paths) == 1 or args.mode in ("health", "source", "conflicts", "check", "verify", "portfolio"),
             "Batch writes are disabled")
     reports, rc = [], 0
     for path in args.paths:

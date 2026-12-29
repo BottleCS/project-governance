@@ -13,6 +13,12 @@ jobs:
           python-version: '3.12'
       - name: Run governance tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Smoke test CLI
+        run: python scripts/governance.py health . --json
+      - name: Scan secrets with gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Validate project manifest schema
         run: python - <<'PY'
 import json
