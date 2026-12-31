@@ -1,4 +1,7 @@
-﻿# Governance glossary
+# Governance glossary
+
+**Languages:** [简体中文](docs-glossary.md) · [English](docs-glossary.en.md)
+
 
 - **CI** means continuous integration. Every push or pull request runs the same checks automatically, reducing the chance that a broken change reaches the main branch.
 - **Smoke test** is a short test of the most important path, such as starting the service and completing one core operation. It quickly detects a completely unusable build.

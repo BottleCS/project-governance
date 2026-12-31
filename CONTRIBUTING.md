@@ -1,4 +1,7 @@
-﻿# Contributing
+# Contributing
+
+**Languages:** [简体中文](CONTRIBUTING.md) · [English](CONTRIBUTING.en.md)
+
 
 1. 创建独立分支
 2. 修改规则、代码或文档

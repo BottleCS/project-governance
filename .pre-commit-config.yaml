@@ -20,6 +20,12 @@ repos:
         language: system
         pass_filenames: false
         stages: [pre-commit, pre-push, manual]
+      - id: governance-docs-i18n
+        name: Validate bilingual documentation
+        entry: python scripts/check_docs_i18n.py --json
+        language: system
+        pass_filenames: false
+        stages: [pre-commit, pre-push, manual]
       - id: governance-compile
         name: Compile governance Python modules
         entry: python -m compileall -q scripts project_governance tests

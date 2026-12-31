@@ -1,5 +1,16 @@
 # Changelog
 
+**Languages:** [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
+
+
+
+
+## Unreleased
+
+- 新增英文主 README、简体中文切换链接和 `docs/en` / `docs/zh-CN` 双语文档目录。
+- 在 pre-commit 和 GitHub Actions 中增加双语文档配对、相对链接和 UTF-8 检查。
+- 修复 Windows 编码指南，并补充贡献、安全、更新日志和术语表的英文配套文档。
+
 ## 1.1.1 - 2026-12-31
 
 - 修复备份脱敏测试依赖本机 restic 的问题，确保干净 CI 环境可以先运行单元测试。

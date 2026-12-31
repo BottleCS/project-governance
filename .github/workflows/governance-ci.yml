@@ -19,6 +19,8 @@ jobs:
         run: python scripts/check_dependencies.py --json
       - name: Verify immutable workflow pins
         run: python scripts/check_workflows.py --json
+      - name: Verify bilingual documentation
+        run: python scripts/check_docs_i18n.py --json
       - name: Run governance tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Run pre-commit hooks
