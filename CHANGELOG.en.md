@@ -2,7 +2,7 @@
 
 **Languages:** [English](CHANGELOG.en.md) · [简体中文](CHANGELOG.md)
 
-## Unreleased
+## 1.1.2 - 2026-12-31
 
 - Add an English canonical README with a Simplified Chinese switcher and a complete `docs/en` / `docs/zh-CN` documentation layout.
 - Add bilingual documentation parity and local-link checks to pre-commit and GitHub Actions.

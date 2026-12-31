@@ -5,7 +5,7 @@
 
 
 
-## Unreleased
+## 1.1.2 - 2026-12-31
 
 - 新增英文主 README、简体中文切换链接和 `docs/en` / `docs/zh-CN` 双语文档目录。
 - 在 pre-commit 和 GitHub Actions 中增加双语文档配对、相对链接和 UTF-8 检查。
