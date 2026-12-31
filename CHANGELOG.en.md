@@ -2,6 +2,10 @@
 
 **Languages:** [English](CHANGELOG.en.md) · [简体中文](CHANGELOG.md)
 
+## 1.1.3 - 2026-12-31
+
+- Fetch complete Git history in CI so the gitleaks Action can resolve the push range and scan it instead of failing on a missing parent revision.
+
 ## 1.1.2 - 2026-12-31
 
 - Add an English canonical README with a Simplified Chinese switcher and a complete `docs/en` / `docs/zh-CN` documentation layout.
