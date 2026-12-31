@@ -10,7 +10,8 @@ import subprocess
 import sys
 import tempfile
 from datetime import datetime
-import yaml
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from project_governance.yaml_compat import safe_load, YAMLError
 
 KIT = Path(__file__).resolve().parent.parent
 VAULT = Path.home() / ".codex" / "governance-backups"
@@ -22,11 +23,12 @@ FLOWS = "new-project github-setup feature-change bug-fix handover release incide
 FILES = {f".agents/{folder}/{name}.md": f".agents/{folder}/{name}.md"
          for folder, names in [("rules", RULES), ("workflows", FLOWS)] for name in names.split()}
 FILES.update({f".agents/templates/{name}.md": f"templates/{name}.md"
-              for name in "project-status decisions lessons-learned handover".split()})
+              for name in "project-status decisions lessons-learned handover session-summary periodic-review".split()})
 LEGACY = json.loads((KIT / "scripts" / "v1.1-hashes.json").read_text(encoding="utf-8"))
 ALLOWED = set(FILES) | {ENTRY, STATE}
 MANIFEST = ".agents/project.yaml"
 SECRETS_INDEX = ".agents/secrets.index.yaml"
+ALLOWED |= {MANIFEST, SECRETS_INDEX}
 
 
 def require(ok, msg):
@@ -39,8 +41,10 @@ def linked(path):
                                      stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def directory(value):
+def directory(value, create=False):
     path = Path(value).expanduser().absolute()
+    if create and not path.exists():
+        path.mkdir(parents=True)
     require(path.is_dir() and not linked(path), f"Expected existing plain directory: {path}")
     return path.resolve(strict=True)
 
@@ -66,7 +70,7 @@ def sha(data):
 
 
 def encode(value):
-    return (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
+    return (json.dumps(value, ensure_ascii=True, indent=2, sort_keys=True) + "\n").encode()
 
 
 def valid_target(rel):
@@ -170,6 +174,14 @@ def sync(root, args):
     hashes = state["files"].copy()
     changes, results = {}, []
     drift = False
+    if mode == "init" and not args.modules_only:
+        for rel, source in ((MANIFEST, "templates/project.yaml.template"),
+                            (SECRETS_INDEX, "templates/secrets.index.yaml.template")):
+            if read(root, rel) is None:
+                new = read(KIT, source)
+                require(new, f"Empty or missing source: {source}")
+                changes[rel] = None, new
+                results.append({"path": rel, "status": "created-template", "next": "fill project-specific values"})
     paths = dict(FILES)
     if not args.modules_only:
         paths[ENTRY] = "AGENTS.md.template"
@@ -228,19 +240,28 @@ def project_manifest(root):
     if not path.is_file():
         return {"present": False, "path": MANIFEST, "risks": ["missing-project-manifest"]}
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8-sig")) or {}
-    except yaml.YAMLError as exc:
+        data = safe_load(path.read_text(encoding="utf-8-sig")) or {}
+    except YAMLError as exc:
         return {"present": True, "path": MANIFEST, "data": {}, "risks": ["manifest-invalid-yaml"], "errors": [str(exc)]}
     if not isinstance(data, dict):
         return {"present": True, "path": MANIFEST, "data": {}, "risks": ["manifest-not-object"], "errors": ["manifest must be a mapping"]}
     required = ["schema_version", "project_id", "display_name", "visibility", "governance_version"]
     missing = [key for key in required if not data.get(key)]
-    return {"present": True, "path": MANIFEST, "data": data, "risks": ["manifest-missing-fields"] if missing else [], "missing": missing}
+    placeholders = [key for key in ("project_id", "display_name") if data.get(key) == "replace-me"]
+    risks = []
+    if missing:
+        risks.append("manifest-missing-fields")
+    if placeholders:
+        risks.append("manifest-placeholder-values")
+    return {"present": True, "path": MANIFEST, "data": data, "risks": risks, "missing": missing,
+            "placeholders": placeholders}
 
 def validate_manifest(root):
     result = project_manifest(root)
     if not result.get("present"):
         return result
+    if result.get("risks"):
+        return {"present": True, "valid": False, "errors": result.get("errors", result["risks"]), "data": result.get("data", {}), "path": MANIFEST}
     data = result["data"]
     allowed_visibility = {"private", "internal", "public"}
     errors = list(result.get("missing", []))
@@ -323,7 +344,7 @@ def mirror_check(source, backup):
 def inspect(root, args):
     if args.mode == "secrets":
         result = secrets_index(root)
-        return result, 0
+        return result, 2 if result.get("errors") else 0
     if args.mode == "validate":
         result = validate_manifest(root)
         return result, 0 if result.get("valid") else 2
@@ -341,15 +362,16 @@ def inspect(root, args):
                 "scope": "Pre-change snapshot only, not a restore drill"}, 0
     info = {}
     risks = []
+    is_template = root == KIT
     if args.mode in ("health", "source"):
         info = source_check(root)
         risks = info["risks"]
     if args.mode in ("health", "conflicts"):
         result, code = sync(root, args)
         info["differences"] = [r for r in result["results"] if r["status"] not in ("current", "present")]
-        if code:
+        if code and not is_template:
             risks.append("review-rules")
-        if not args.modules_only:
+        if not args.modules_only and not is_template:
             entry = (read(root, ENTRY) or b"").decode("utf-8-sig", errors="replace")
             if "<项目资料>" in entry or "<one sentence>" in entry:
                 risks.append("fill-project-facts")
@@ -360,10 +382,11 @@ def inspect(root, args):
             if re.search(r"必须先给结论|强制先给结论|report the result first", entry, re.I):
                 risks.append("review-fixed-reply-order")
         leftovers = [p + ".new" for p in [*FILES, ENTRY] if (root / (p + ".new")).exists()]
-        if leftovers:
+        if leftovers and not is_template:
             info["candidates"] = leftovers
             risks.append("pending-candidates")
-        info["ruleScope"] = "Structural and known policy hints only. Review semantics manually."
+        info["ruleScope"] = ("Template source. Generated target modules are intentionally not installed into the lab template."
+                              if is_template else "Structural and known policy hints only. Review semantics manually.")
     if args.mode == "health":
         info["projectManifest"] = project_manifest(root)
         risks.extend(info["projectManifest"].get("risks", []))
@@ -375,6 +398,7 @@ def inspect(root, args):
         info["backup"] = "Independent backup and recoverability unverified"
         if not info["records"]["docs/restore-drill.md"]:
             risks.append("no-restore-record-at-default-path")
+        info["maturity"] = maturity_checks(root, info, validate_manifest(root))
     info["risks"] = risks
     return info, 2 if risks else 0
 
@@ -383,12 +407,64 @@ def secrets_index(root):
     if not path.is_file():
         return {"present": False, "path": SECRETS_INDEX, "entries": []}
     try:
-        entries = yaml.safe_load(path.read_text(encoding="utf-8-sig")) or []
-    except yaml.YAMLError as exc:
+        entries = safe_load(path.read_text(encoding="utf-8-sig")) or []
+    except YAMLError as exc:
         return {"present": True, "path": SECRETS_INDEX, "entries": [], "errors": [str(exc)]}
     if not isinstance(entries, list):
         return {"present": True, "path": SECRETS_INDEX, "entries": [], "errors": ["secret index must be a list"]}
     return {"present": True, "path": SECRETS_INDEX, "entries": entries}
+
+
+def maturity_checks(root, source, manifest):
+    """Return Scorecard-inspired evidence without adding a new hard gate."""
+    data = manifest.get("data", {})
+    checks = []
+
+    def add(check_id, status, evidence):
+        checks.append({"id": check_id, "status": status, "evidence": evidence})
+
+    add("manifest", "pass" if manifest.get("valid") else "fail",
+        "project.yaml validates" if manifest.get("valid") else manifest.get("errors", manifest.get("risks", [])))
+    add("git-baseline", "pass" if source.get("head") else "fail",
+        source.get("head") or "No committed HEAD was found")
+    if source.get("remotes"):
+        add("remote", "pass" if source.get("remoteHeadsChecked") else "unknown",
+            source.get("remotes") if source.get("remoteHeadsChecked") else "Remote configured but unreachable")
+    else:
+        add("remote", "unknown", "No remote configured")
+    workflows = root / ".github" / "workflows"
+    ci_present = workflows.is_dir() and any(workflows.iterdir())
+    add("ci", "pass" if ci_present else "unknown",
+        "GitHub Actions workflows present" if ci_present else "No CI workflow detected")
+    tests_present = (root / "tests").is_dir() or bool(data.get("test_command"))
+    add("tests", "pass" if tests_present else "unknown",
+        "Test directory or manifest test command present" if tests_present else "No test entry point detected")
+    secrets = secrets_index(root)
+    if secrets.get("errors"):
+        add("secret-index", "fail", secrets["errors"])
+    elif secrets.get("present"):
+        add("secret-index", "pass", "Metadata-only secret index is valid")
+    else:
+        add("secret-index", "unknown", "No metadata-only secret index detected")
+    backup = data.get("backup")
+    backup_enabled = isinstance(backup, dict) and backup.get("enabled")
+    add("backup-declared", "pass" if backup_enabled else "unknown",
+        "Manifest declares enabled backup" if backup_enabled else "Backup declaration missing or disabled")
+    restore = root / "docs" / "restore-drill.md"
+    add("restore-evidence", "pass" if restore.is_file() else "unknown",
+        str(restore.relative_to(root)) if restore.is_file() else "No restore drill record at docs/restore-drill.md")
+    lock_names = {"uv.lock", "Pipfile.lock", "poetry.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "Cargo.lock", "go.sum"}
+    lock_files = [p.name for p in root.iterdir() if p.name in lock_names or (p.name.startswith("requirements") and p.suffix == ".txt")]
+    add("dependency-lock", "pass" if lock_files else "unknown", lock_files or "No recognized dependency lockfile")
+    precommit = root / ".pre-commit-config.yaml"
+    add("pre-commit", "pass" if precommit.is_file() else "unknown",
+        "pre-commit configuration present" if precommit.is_file() else "No pre-commit configuration detected")
+    passed = sum(item["status"] == "pass" for item in checks)
+    failed = sum(item["status"] == "fail" for item in checks)
+    unknown = sum(item["status"] == "unknown" for item in checks)
+    score = round(10 * passed / (passed + failed), 1) if passed + failed else None
+    return {"checks": checks, "score": score, "passed": passed, "failed": failed, "unknown": unknown,
+            "method": "Evidence checks inspired by OpenSSF Scorecard. Unknown means not evidenced, not pass."}
 
 
 def main():
@@ -409,7 +485,7 @@ def main():
             "Batch writes are disabled")
     reports, rc = [], 0
     for path in args.paths:
-        root = directory(path)
+        root = directory(path, create=args.mode == "init")
         if args.mode == "rollback":
             data, code = rollback(root, args.backup)
         elif args.mode in ("init", "check", "update"):

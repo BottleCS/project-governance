@@ -1,13 +1,55 @@
-﻿# Changelog
+# Changelog
+
+## 1.1.0 - 2026-12-31
+
+- Add a local gitleaks adapter with checksum-verified installation guidance, redacted aggregate output and content-fingerprint caching.
+- Add `gov security gitleaks` with cache invalidation for Git HEAD, tracked changes, staged changes and untracked file content.
+- Add a private experience loop for reproducible workflows, cross-scenario reuse checks, session summaries and periodic reviews.
+- Add a private actionable error ledger with resolved-state verification and sanitized project-level guidance.
+- Make `project init` create missing directories and user-owned `project.yaml` and `secrets.index.yaml` templates.
+- Reject placeholder project metadata during validation while preserving user-owned Manifest values during updates.
+- Remove owner and deadline fields from single-developer project templates.
+- Add real onboarding, recovery, cache and performance scenario tests.
+- Make machine-readable CLI JSON ASCII-safe at Windows shell boundaries.
+- Discover restic from PATH or `~/.codex/tools/restic/<version>` and include an install hint when unavailable.
+- Add a standard-library Baidu Netdisk adapter with local planning, explicit external-write confirmation, token redaction, retry and three-step upload.
+- Add single-file Baidu Netdisk restore through list, metadata, dlink and atomic local replacement with explicit local-write confirmation.
+- Add a standalone OS-backed secret tool for hidden input, metadata status, child-process injection and output redaction.
+- Add request-versus-rule conflict detection with explicit user decisions and private hashed records.
+- Add automatic, standard and release test profiles with change-based local selection.
+- Add a UTF-8 and mojibake pre-commit gate for repository text files.
+- Add executable global-rule effectiveness checks and compact stage reports.
+- Add a private grouped error index with learning fields and repeat-scenario consolidation.
+- Add priority-ranked rule extraction with purpose, original problem, goal status and confidence updates from real practice.
+- Add generic confidence tracking for plans, rules and workflows with explicit purpose and acceptance outcomes.
+- Add a change gate and output policy for ideas received during a running workflow.
+- Prefer semantic delivery summaries and suppress opaque commit, snapshot and CI identifiers in normal output.
+- Reject zero-byte files before network access because the Open Platform precreate flow does not reliably support them.
+- Align duplicate handling with the maintained Baidu Netdisk SDK mapping, where `overwrite` uses `rtype=2`.
+- Pin GitHub Actions to Node 24 compatible immutable revisions.
+
+## 4.0.0 - 2026-12-29
+
+- Add the unified `gov` command entry point.
+- Add project configuration validation.
+- Add recursive multi-project scanning and parallel checks.
+- Add the metadata-only sensitive information index command.
+- Add restic backup, restore and drill command boundaries.
+- Add formal YAML parsing.
+- Pin GitHub Actions to commit SHAs.
+- Add Dependabot, Dependency Review and gitleaks CI checks.
+- Remove owner and deadline fields.
+- Keep the Baidu Netdisk adapter out of the core release.
+
+## 3.0.0 - 2026-12-29
+
+- Add manifest schema validation, strict mode and dependency checks.
+- Add static, unit, build and recovery verification entry points.
+- Add OpenSSF Scorecard inspired evidence checks and compatibility documentation.
+- Add pre-commit, GitHub Actions and restore-drill documentation.
 
 ## 1.0.0 - 2026-12-29
 
-首个正式公开版本，基于实验仓库 4.0.0 通过测试后发布。
+- Publish the first tested formal project-governance release candidate.
 
-- 统一 `gov` 命令入口
-- 项目 Manifest 和 YAML 配置校验
-- 多项目递归扫描和并行检查
-- 敏感信息索引入口
-- restic 备份、恢复和演练命令边界
-- GitHub Actions、Dependabot、Dependency Review 和 gitleaks CI
-- 百度网盘适配器暂不包含
+- Document a mature Windows UTF-8 boundary strategy for PowerShell and Python CLI output.

@@ -1,5 +1,8 @@
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase, main, mock
@@ -21,7 +24,8 @@ class GovernanceTests(TestCase):
         self.root.mkdir()
         self.sec = self.root / SEC
         kit = base / "kit"
-        for rel in [*gov.FILES.values(), "AGENTS.md.template"]:
+        for rel in [*gov.FILES.values(), "AGENTS.md.template",
+                    "templates/project.yaml.template", "templates/secrets.index.yaml.template"]:
             (kit / rel).parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(ORIGINAL / rel, kit / rel)
         patch = mock.patch.multiple(gov, KIT=kit, VAULT=base / "vault")
@@ -31,6 +35,35 @@ class GovernanceTests(TestCase):
     def run_mode(self, mode, force=False, modules=False):
         return gov.sync(self.root, SimpleNamespace(mode=mode, force=force, modules_only=modules))
 
+    def test_cli_works_without_optional_yaml_dependency(self):
+        manifest = self.root / gov.MANIFEST
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('schema_version: "1"\nproject_id: demo\ndisplay_name: Demo\nvisibility: private\ngovernance_version: "5.1.0"\n', encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, "-S", "scripts/gov.py", "config", "validate", str(self.root), "--json"],
+            cwd=ORIGINAL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout)["valid"])
+
+    def test_health_includes_evidence_maturity_without_gating_unknowns(self):
+        manifest = self.root / gov.MANIFEST
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('schema_version: "1"\nproject_id: demo\ndisplay_name: Demo\nvisibility: private\ngovernance_version: "5.1.0"\ntest_command: python -m unittest\n', encoding="utf-8")
+        result, code = gov.inspect(self.root, SimpleNamespace(mode="health", modules_only=False, force=False))
+        self.assertIn("maturity", result)
+        self.assertGreaterEqual(result["maturity"]["passed"], 1)
+        self.assertGreater(result["maturity"]["unknown"], 0)
+
+    def test_template_health_does_not_report_missing_generated_rules(self):
+        result, code = gov.inspect(gov.KIT, SimpleNamespace(mode="health", modules_only=False, force=False))
+        self.assertNotIn("review-rules", result["risks"])
+        self.assertIn("Template source", result["ruleScope"])
+
     def test_check_readonly_init_idempotent(self):
         self.assertEqual(self.run_mode("check")[1], 2)
         self.assertEqual(list(self.root.iterdir()), [])
@@ -38,6 +71,34 @@ class GovernanceTests(TestCase):
         self.assertIsNone(self.run_mode("init")[0]["backup"])
         self.assertEqual(self.run_mode("check")[1], 0)
         self.assertIsNone(self.run_mode("update")[0]["backup"])
+
+    def test_cli_init_creates_missing_project_directory(self):
+        target = self.root / "new-project"
+        result = subprocess.run(
+            [sys.executable, "scripts/gov.py", "project", "init", str(target), "--json"],
+            cwd=ORIGINAL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(target.is_dir())
+        self.assertTrue((target / "AGENTS.md").is_file())
+        self.assertTrue((target / gov.MANIFEST).is_file())
+        self.assertTrue((target / gov.SECRETS_INDEX).is_file())
+        self.assertNotIn("负责人", (target / "AGENTS.md").read_text(encoding="utf-8"))
+        self.assertIn("经验闭环", (target / "AGENTS.md").read_text(encoding="utf-8"))
+        self.assertIn("Reproducible workflow", (target / ".agents/templates/session-summary.md").read_text(encoding="utf-8"))
+        self.assertIn("Reuse check", (target / ".agents/rules/continuity.md").read_text(encoding="utf-8"))
+
+    def test_project_manifest_is_user_owned_after_init(self):
+        self.assertEqual(self.run_mode("init")[1], 0)
+        manifest = self.root / gov.MANIFEST
+        manifest.write_text('schema_version: "1"\nproject_id: my-app\ndisplay_name: My App\nvisibility: private\ngovernance_version: "5.1.0"\n', encoding="utf-8")
+        self.assertEqual(self.run_mode("update")[1], 0)
+        self.assertIn("project_id: my-app", manifest.read_text(encoding="utf-8"))
+        validation = gov.validate_manifest(self.root)
+        self.assertTrue(validation["valid"])
 
     def test_private_modules(self):
         (self.root / "preferences.md").write_bytes(b"private")
@@ -54,6 +115,15 @@ class GovernanceTests(TestCase):
         self.assertEqual(result["data"]["backup"]["provider"], "restic")
         self.assertEqual(result["data"]["required_checks"], ["unit"])
 
+    def test_invalid_yaml_fails_validation(self):
+        manifest = self.root / gov.MANIFEST
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("project_id: [broken\n", encoding="utf-8")
+        self.assertEqual(self.run_mode("check")[1], 2)
+        result = gov.validate_manifest(self.root)
+        self.assertFalse(result["valid"])
+        self.assertTrue(result["errors"])
+
     def test_secrets_index_returns_metadata_only(self):
         index = self.root / gov.SECRETS_INDEX
         index.parent.mkdir(parents=True)
@@ -61,6 +131,14 @@ class GovernanceTests(TestCase):
         result = gov.secrets_index(self.root)
         self.assertEqual(result["entries"][0]["name"], "API_TOKEN")
         self.assertNotIn("value", result["entries"][0])
+
+    def test_invalid_secrets_index_fails(self):
+        index = self.root / gov.SECRETS_INDEX
+        index.parent.mkdir(parents=True)
+        index.write_text("- name: [broken\n", encoding="utf-8")
+        result = gov.secrets_index(self.root)
+        self.assertTrue(result["errors"])
+        self.assertEqual(gov.inspect(self.root, SimpleNamespace(mode="secrets"))[1], 2)
 
     def test_keep_project_entry(self):
         entry = self.root / gov.ENTRY

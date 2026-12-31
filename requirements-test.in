@@ -1,0 +1,7 @@
+# Direct test dependencies. The fully pinned file is requirements-test.txt.
+hypothesis==6.179.0
+cryptography==51.0.1
+pre-commit==4.7.0
+playwright==1.66.1
+pytest==9.2.0
+PyYAML==6.0.2

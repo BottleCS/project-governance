@@ -10,5 +10,6 @@ if ($Source) { $cliArgs += @('--source', (Resolve-Path -LiteralPath $Source).Pro
 if ($Json) { $cliArgs += '--json' }
 $cliArgs += '--'
 foreach ($target in $Path) { $cliArgs += (Resolve-Path -LiteralPath $target).ProviderPath }
-& python.exe -I -B (Join-Path $PSScriptRoot 'gov.py') @cliArgs
+. (Join-Path $PSScriptRoot 'invoke-gov.ps1')
+Invoke-GovCli -Arguments $cliArgs
 exit $LASTEXITCODE

@@ -3,3 +3,15 @@
 - 候选包含范围、建议行为、脱敏证据和次数、置信度、冲突及复查条件。仅凭推断不得持久化。用户明确指定内容和写入范围时视为确认，无需重复询问。
 - 当次要求随任务结束。项目不变量进项目规则，已验证的项目经验进 docs/lessons-learned.md，重大决策进 docs/decisions.md。个人偏好、候选、跨项目经验和修订历史留在私有目录，不上传原始对话或账号。
 - 在获准复盘时检查重复、过期和冲突，合并或撤销前确认影响。无后台采集或定时授权。
+- Reproducible workflow: record the trigger, inputs, steps, tools, acceptance evidence, failure handling, rollback path and applicability boundary after every session.
+- At the start of a new session, search matching private and project experience, then verify project identity, rule version and prerequisites before reuse.
+- Before a risky edit, search the private error ledger with `python scripts/error_ledger.py search --query "<symptom or tool>" --json`, then run the recorded corrective steps as a preflight.
+- Use `python scripts/error_ledger.py consolidate --json` to review error families. Keep the append-only ledger for audit and use the private index for learning and deduplication.
+- Use `python scripts/error_ledger.py extract --json` to create purpose-aware rule candidates, then use `practice --outcome verified|failed|inconclusive` after a real scenario. A failed practice lowers confidence and marks the rule for review.
+- Use `python scripts/confidence.py register` for uncertain plans and `practice` after real use. Preserve the original problem and purpose, and lower confidence when the plan fails its acceptance goal.
+- Treat the first real use as a trial. On cross-session reuse, compare expected and actual results, record success, duration, failure cause and adjustment.
+- Promote experience to a global rule only after two different verified scenarios with explicit boundaries. Keep unverified ideas as candidates.
+- Use `python scripts/gov.py learn start|practice|review` for the closed-loop case workflow. Keep the original problem, purpose, solution, expected result, actual result and next action linked to one case.
+- Failed practice is a first-class event. Record its evidence, scope, corrective steps and `needs-review` state before lowering confidence. A failed practice must produce a re-analysis action.
+- Deduplicate practice by evidence hash. Repeating the same evidence cannot raise or lower confidence again.
+- If error recording and confidence updating disagree, preserve the error event and mark the case for review. Never silently discard a failed practice.

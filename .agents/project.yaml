@@ -1,8 +1,8 @@
-﻿schema_version: "1"
+schema_version: "1"
 project_id: project-governance
-display_name: Project Governance
+display_name: project-governance
 visibility: public
-repository: ""
+repository: https://github.com/BottleCS/project-governance
 language: python
 package_manager: pip
 test_command: python -m unittest discover -s tests -p 'test_*.py' -v
@@ -16,4 +16,4 @@ backup:
   provider: restic
   restore_drill: quarterly
 sensitivity: internal
-governance_version: "1.0.0"
+governance_version: "1.1.0"

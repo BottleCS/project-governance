@@ -1,0 +1,10 @@
+﻿checks:
+  required:
+    - manifest
+    - tests
+    - secret_scan
+    - backup
+failure_mode: strict
+cache:
+  enabled: true
+  invalidate_on: [manifest, rules, lockfiles]
