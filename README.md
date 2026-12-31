@@ -138,7 +138,7 @@ language: python
 package_manager: uv
 test_command: uv run pytest
 build_command: uv build
-governance_version: "1.1.0"
+governance_version: "1.1.1"
 sensitivity: internal
 ```
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 - 2026-12-31
+
+- 修复备份脱敏测试依赖本机 restic 的问题，确保干净 CI 环境可以先运行单元测试。
+- 保留真实 restic 恢复演练在独立 CI 步骤执行。
+
 ## 1.1.0 - 2026-12-31
 
 - Add a local gitleaks adapter with checksum-verified installation guidance, redacted aggregate output and content-fingerprint caching.

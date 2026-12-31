@@ -17,7 +17,8 @@ class BackupTests(TestCase):
         args = SimpleNamespace(action="list", repository=repository, source=None, snapshot=None, target=None)
         result = SimpleNamespace(returncode=0, stdout=f"connected to {repository}\n", stderr="")
         output = StringIO()
-        with mock.patch.object(backup.subprocess, "run", return_value=result):
+        with mock.patch.object(backup, "resolve_binary", return_value=Path("restic")), \
+                mock.patch.object(backup.subprocess, "run", return_value=result):
             with redirect_stdout(output):
                 code = backup.run(args)
         self.assertEqual(code, 0)
